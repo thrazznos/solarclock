@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Solar Clock</string>
+    <string name="widget_description">Local time remapped so sunset always reaches your chosen solar time.</string>
+</resources>

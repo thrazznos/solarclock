@@ -1,0 +1,264 @@
+package com.solarclock
+
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlin.math.acos
+import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.math.tan
+import kotlin.math.cos
+import kotlin.math.asin
+import kotlin.math.roundToInt
+
+internal data class SolarEvents(
+    val sunrise: Double?,
+    val sunset: Double?,
+    val solarNoon: Double?,
+    val status: Status,
+) {
+    enum class Status { AVAILABLE, POLAR_DAY, POLAR_NIGHT }
+}
+
+internal data class WidgetClock(
+    val solarTime: String,
+    val realTime: String,
+    val sunrise: String,
+    val sunset: String,
+    val progress: Int,
+    val status: SolarEvents.Status,
+)
+
+internal object SolarMath {
+    private const val MINUTES_PER_DAY = 1440.0
+    private const val DEFAULT_LATITUDE = 47.6062
+    private const val DEFAULT_LONGITUDE = -122.3321
+
+    fun calculate(
+        now: java.time.ZonedDateTime,
+        latitude: Double,
+        longitude: Double,
+        sunriseTarget: Int,
+        sunsetTarget: Int,
+    ): WidgetClock {
+        val date = now.toLocalDate()
+        val today = events(date, latitude, longitude, now.zone)
+        val yesterday = events(date.minusDays(1), latitude, longitude, now.zone)
+        val tomorrow = events(date.plusDays(1), latitude, longitude, now.zone)
+        val nowMinutes =
+            now.hour * 60.0 + now.minute + now.second / 60.0
+        val solar = realToSolar(
+            nowMinutes,
+            today,
+            yesterday,
+            tomorrow,
+            sunriseTarget.toDouble(),
+            sunsetTarget.toDouble(),
+        )
+        val progress = if (
+            today.status == SolarEvents.Status.AVAILABLE &&
+            today.sunrise != null &&
+            today.sunset != null &&
+            nowMinutes in today.sunrise..today.sunset
+        ) {
+            ((nowMinutes - today.sunrise) / (today.sunset - today.sunrise) * 100)
+                .roundToInt()
+                .coerceIn(0, 100)
+        } else {
+            0
+        }
+
+        return WidgetClock(
+            solarTime = solar?.let(::formatClock) ?: "--:--",
+            realTime = now.format(
+                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                    .withLocale(Locale.getDefault()),
+            ),
+            sunrise = today.sunrise?.let(::formatClock) ?: "--:--",
+            sunset = today.sunset?.let(::formatClock) ?: "--:--",
+            progress = progress,
+            status = today.status,
+        )
+    }
+
+    fun defaultLatitude() = DEFAULT_LATITUDE
+    fun defaultLongitude() = DEFAULT_LONGITUDE
+
+    fun events(
+        date: LocalDate,
+        latitude: Double,
+        longitude: Double,
+        zone: ZoneId,
+    ): SolarEvents {
+        if (
+            !latitude.isFinite() || !longitude.isFinite() ||
+            latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+        ) {
+            return SolarEvents(null, null, null, SolarEvents.Status.POLAR_NIGHT)
+        }
+
+        val rise = utcSolarMinutes(date, latitude, longitude, true)
+        val set = utcSolarMinutes(date, latitude, longitude, false)
+        if (rise == null || set == null) {
+            val status = when {
+                hasSunAboveHorizon(date, latitude, longitude, true) ->
+                    SolarEvents.Status.POLAR_DAY
+                else -> SolarEvents.Status.POLAR_NIGHT
+            }
+            return SolarEvents(null, null, null, status)
+        }
+
+        val noon = (rise + ((set - rise + MINUTES_PER_DAY) % MINUTES_PER_DAY) / 2) %
+            MINUTES_PER_DAY
+        return SolarEvents(
+            sunrise = localEventMinutes(date, rise, zone),
+            sunset = localEventMinutes(date, set, zone),
+            solarNoon = localEventMinutes(date, noon, zone),
+            status = SolarEvents.Status.AVAILABLE,
+        )
+    }
+
+    private fun localEventMinutes(date: LocalDate, utcMinutes: Double, zone: ZoneId): Double {
+        var offsetMinutes =
+            date.atTime(12, 0).atZone(zone).offset.totalSeconds / 60.0
+        repeat(2) {
+            val localMinutes = wrap(utcMinutes + offsetMinutes)
+            val eventTime = java.time.LocalTime.of(
+                localMinutes.toInt() / 60,
+                localMinutes.toInt() % 60,
+            )
+            val eventOffset =
+                date.atTime(eventTime).atZone(zone).offset.totalSeconds / 60.0
+            if (eventOffset == offsetMinutes) return localMinutes
+            offsetMinutes = eventOffset
+        }
+        return wrap(utcMinutes + offsetMinutes)
+    }
+
+    private fun utcSolarMinutes(
+        date: LocalDate,
+        latitude: Double,
+        longitude: Double,
+        sunrise: Boolean,
+    ): Double? {
+        val longitudeHour = longitude / 15.0
+        val t = date.dayOfYear + ((if (sunrise) 6.0 else 18.0) - longitudeHour) / 24.0
+        val meanAnomaly = 0.9856 * t - 3.289
+        val solarLongitude = wrapDegrees(
+            meanAnomaly +
+                1.916 * sin(radians(meanAnomaly)) +
+                0.020 * sin(radians(2 * meanAnomaly)) +
+                282.634,
+        )
+        val rightAscension = wrapDegrees(
+            degrees(atan(0.91764 * tan(radians(solarLongitude)))),
+        )
+        val localQuadrant = floor(solarLongitude / 90) * 90
+        val rightAscensionQuadrant = floor(rightAscension / 90) * 90
+        val rightAscensionHours =
+            (rightAscension + localQuadrant - rightAscensionQuadrant) / 15.0
+        val declinationSin = 0.39782 * sin(radians(solarLongitude))
+        val declinationCos = cos(asin(declinationSin))
+        val latitudeRadians = radians(latitude)
+        val cosineHourAngle =
+            (cos(radians(90.833)) - declinationSin * sin(latitudeRadians)) /
+                (declinationCos * cos(latitudeRadians))
+
+        if (cosineHourAngle < -1 || cosineHourAngle > 1) return null
+
+        val hourAngle = if (sunrise) {
+            360 - degrees(acos(cosineHourAngle))
+        } else {
+            degrees(acos(cosineHourAngle))
+        }
+        val localMeanTime =
+            hourAngle / 15.0 + rightAscensionHours - 0.06571 * t - 6.622
+        return wrap((localMeanTime - longitudeHour) * 60.0)
+    }
+
+    private fun hasSunAboveHorizon(
+        date: LocalDate,
+        latitude: Double,
+        longitude: Double,
+        sunrise: Boolean,
+    ): Boolean {
+        val longitudeHour = longitude / 15.0
+        val t = date.dayOfYear + ((if (sunrise) 6.0 else 18.0) - longitudeHour) / 24.0
+        val meanAnomaly = 0.9856 * t - 3.289
+        val solarLongitude = wrapDegrees(
+            meanAnomaly +
+                1.916 * sin(radians(meanAnomaly)) +
+                0.020 * sin(radians(2 * meanAnomaly)) +
+                282.634,
+        )
+        val declinationSin = 0.39782 * sin(radians(solarLongitude))
+        val declinationCos = cos(asin(declinationSin))
+        val latitudeRadians = radians(latitude)
+        val cosineHourAngle =
+            (cos(radians(90.833)) - declinationSin * sin(latitudeRadians)) /
+                (declinationCos * cos(latitudeRadians))
+        return cosineHourAngle < -1
+    }
+
+    private fun realToSolar(
+        minute: Double,
+        today: SolarEvents,
+        yesterday: SolarEvents,
+        tomorrow: SolarEvents,
+        sunriseTarget: Double,
+        sunsetTarget: Double,
+    ): Double? {
+        if (
+            today.status != SolarEvents.Status.AVAILABLE ||
+            sunriseTarget < 0.0 || sunriseTarget >= MINUTES_PER_DAY ||
+            sunsetTarget < 0.0 || sunsetTarget >= MINUTES_PER_DAY ||
+            sunriseTarget >= sunsetTarget
+        ) return null
+
+        val sunrise = today.sunrise ?: return null
+        val sunset = today.sunset ?: return null
+        if (minute in sunrise..sunset) {
+            return remap(minute, sunrise, sunset, sunriseTarget, sunsetTarget)
+        }
+        if (minute < sunrise) {
+            val previousSunset = yesterday.sunset ?: return null
+            return remap(
+                minute,
+                previousSunset - MINUTES_PER_DAY,
+                sunrise,
+                sunsetTarget - MINUTES_PER_DAY,
+                sunriseTarget,
+            )
+        }
+        val nextSunrise = tomorrow.sunrise ?: return null
+        return remap(
+            minute,
+            sunset,
+            nextSunrise + MINUTES_PER_DAY,
+            sunsetTarget,
+            sunriseTarget + MINUTES_PER_DAY,
+        )
+    }
+
+    private fun remap(
+        value: Double,
+        sourceStart: Double,
+        sourceEnd: Double,
+        targetStart: Double,
+        targetEnd: Double,
+    ) = targetStart + (value - sourceStart) / (sourceEnd - sourceStart) *
+        (targetEnd - targetStart)
+
+    private fun formatClock(minutes: Double): String {
+        val minuteOfDay = wrap(minutes).roundToInt() % 1440
+        return "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
+    }
+
+    private fun wrap(value: Double) = ((value % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+    private fun wrapDegrees(value: Double) = ((value % 360) + 360) % 360
+    private fun radians(value: Double) = Math.toRadians(value)
+    private fun degrees(value: Double) = Math.toDegrees(value)
+    private fun atan(value: Double) = kotlin.math.atan(value)
+}

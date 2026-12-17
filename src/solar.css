@@ -1,0 +1,131 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #f7f4eb;
+  background: #080d1a;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 20%, rgba(69,88,145,.24), transparent 36rem), linear-gradient(145deg,#0b1120,#080d1a);
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+.app-shell {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.app-shell::before {
+  content: "";
+  position: fixed;
+  width: 28rem;
+  height: 28rem;
+  left: -12rem;
+  bottom: -16rem;
+  border-radius: 50%;
+  background: rgba(238,164,73,.07);
+  filter: blur(30px);
+}
+.settings-button {
+  position: fixed;
+  z-index: 5;
+  top: 28px;
+  right: 28px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 50%;
+  background: rgba(13,20,37,.82);
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  backdrop-filter: blur(12px);
+}
+.settings-button span { width: 16px; height: 1px; background: #e9e4d8; }
+.clock-card { width: min(760px,100%); text-align: center; position: relative; z-index: 1; }
+.eyebrow { margin: 0 0 10px; color: #d4b27c; font-size: 12px; font-weight: 800; letter-spacing: .28em; }
+.solar-time {
+  margin: 0;
+  font-size: clamp(64px,13vw,138px);
+  font-weight: 230;
+  line-height: .96;
+  letter-spacing: -.065em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 12px 50px rgba(0,0,0,.28);
+}
+.real-time { margin: 14px 0 0; color: #9da7bd; font-size: clamp(16px,2.5vw,22px); font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.date { margin: 22px 0 10px; color: #aab2c4; font-size: 15px; letter-spacing: .04em; }
+.sun-visual { width: min(600px,86vw); height: 190px; margin: 0 auto 4px; }
+.sun-visual svg { width: 100%; height: 100%; overflow: visible; }
+.sun-arc { fill: none; stroke: rgba(216,177,119,.18); stroke-width: 2; stroke-dasharray: 5 9; }
+.horizon { stroke: rgba(255,255,255,.11); stroke-width: 1; }
+.sun { fill: #efaf62; filter: drop-shadow(0 0 12px rgba(239,175,98,.75)); }
+.polar-label { fill: #aab2c4; font-size: 16px; letter-spacing: .18em; }
+.event-row {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  width: min(520px,100%);
+  margin: 0 auto;
+  border-top: 1px solid rgba(255,255,255,.08);
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  padding: 14px 0;
+}
+.event-row div { display: grid; gap: 4px; border-right: 1px solid rgba(255,255,255,.08); }
+.event-row div:last-child { border-right: 0; }
+.event-row span { color: #7f889b; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+.event-row strong { font-size: 14px; font-weight: 600; }
+.location { margin: 14px 0 0; color: #c7cbd4; font-size: 12px; letter-spacing: .03em; }
+.location span { color: #737d91; }
+.settings-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(4,7,14,.62);
+  backdrop-filter: blur(8px);
+}
+.settings-panel {
+  width: min(420px,92vw);
+  height: 100%;
+  overflow-y: auto;
+  background: #101725;
+  border-left: 1px solid rgba(255,255,255,.09);
+  padding: 28px;
+  box-shadow: -24px 0 80px rgba(0,0,0,.32);
+}
+.panel-heading { display:flex; justify-content:space-between; align-items:flex-start; padding-bottom:22px; border-bottom:1px solid rgba(255,255,255,.08); }
+.panel-heading h2 { margin:0; font-size:28px; font-weight:520; }
+.close-button { width:38px; height:38px; border:1px solid rgba(255,255,255,.1); border-radius:50%; background:transparent; color:#fff; font-size:24px; line-height:1; }
+.setting-section { padding:22px 0; border-bottom:1px solid rgba(255,255,255,.08); }
+.setting-section h3 { margin:0 0 14px; font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:#aeb6c6; }
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+.field-row label { display:grid; gap:7px; color:#8993a7; font-size:12px; }
+.field-row input { width:100%; min-width:0; height:42px; border:1px solid rgba(255,255,255,.11); border-radius:8px; background:#0b1120; color:#f7f4eb; padding:0 10px; color-scheme:dark; }
+.primary-button,.secondary-button { width:100%; height:44px; border-radius:8px; }
+.primary-button { border:0; background:#d5ad78; color:#121827; font-weight:750; }
+.secondary-button { border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); color:#edf0f7; }
+.status { margin:10px 0 0; color:#aab2c4; font-size:12px; }
+.toggles { display:grid; gap:14px; }
+.toggles label { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.toggles label span { display:grid; gap:2px; }
+.toggles small { color:#7f889b; }
+.toggles input { width:18px; height:18px; accent-color:#d5ad78; }
+.reset-button { margin-top:20px; border:0; background:transparent; color:#8993a7; padding:8px 0; text-decoration:underline; text-underline-offset:4px; }
+@media (max-width:620px) {
+  .app-shell { padding:60px 16px 32px; }
+  .settings-button { top:16px; right:16px; }
+  .solar-time { font-size:clamp(58px,20vw,96px); }
+  .sun-visual { height:150px; }
+  .event-row { width:100%; }
+  .event-row span { font-size:9px; }
+  .event-row strong { font-size:12px; }
+  .settings-panel { padding:22px 18px; }
+}
