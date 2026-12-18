@@ -27,6 +27,7 @@ internal data class WidgetClock(
     val sunrise: String,
     val sunset: String,
     val progress: Int,
+    val isDaylight: Boolean,
     val status: SolarEvents.Status,
 )
 
@@ -57,13 +58,17 @@ internal object SolarMath {
             sunriseTarget.toDouble(),
             sunsetTarget.toDouble(),
         )
-        val progress = if (
+        val daylightStart = today.sunrise
+        val daylightEnd = today.sunset
+        val isDaylight =
             today.status == SolarEvents.Status.AVAILABLE &&
-            today.sunrise != null &&
-            today.sunset != null &&
-            nowMinutes in today.sunrise..today.sunset
+            daylightStart != null &&
+            daylightEnd != null &&
+            nowMinutes in daylightStart..daylightEnd
+        val progress = if (
+            isDaylight && daylightStart != null && daylightEnd != null
         ) {
-            ((nowMinutes - today.sunrise) / (today.sunset - today.sunrise) * 100)
+            ((nowMinutes - daylightStart) / (daylightEnd - daylightStart) * 100)
                 .roundToInt()
                 .coerceIn(0, 100)
         } else {
@@ -76,6 +81,7 @@ internal object SolarMath {
             sunrise = today.sunrise?.let { formatClock(it, use24HourTime) } ?: "--:--",
             sunset = today.sunset?.let { formatClock(it, use24HourTime) } ?: "--:--",
             progress = progress,
+            isDaylight = isDaylight,
             status = today.status,
         )
     }

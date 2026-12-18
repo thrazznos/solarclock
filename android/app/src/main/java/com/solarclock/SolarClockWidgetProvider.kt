@@ -6,8 +6,17 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PathMeasure
+import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
 
 class SolarClockWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
@@ -22,6 +31,15 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
         appWidgetIds.forEach { id ->
             updateWidget(context, appWidgetManager, id)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        updateWidget(context, appWidgetManager, appWidgetId)
     }
 
     override fun onDisabled(context: Context) {
@@ -78,7 +96,57 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_place, settings.placeName)
             views.setTextViewText(R.id.widget_sunrise, "Rise ${clock.sunrise}")
             views.setTextViewText(R.id.widget_sunset, "Set ${clock.sunset}")
-            views.setProgressBar(R.id.widget_day_progress, 100, clock.progress, false)
+            val options = manager.getAppWidgetOptions(widgetId)
+            val widthKey = if (
+                context.resources.configuration.orientation ==
+                Configuration.ORIENTATION_LANDSCAPE
+            ) {
+                AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+            } else {
+                AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
+            }
+            val widgetWidthDp = options.getInt(
+                widthKey,
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250),
+            )
+            val density = context.resources.displayMetrics.density
+            val trackWidthPx = ((widgetWidthDp - 40).coerceAtLeast(24) * density).roundToInt()
+            val trackHeightPx = (32 * density).roundToInt()
+            val iconWidthPx = (24 * density).roundToInt()
+            val travelXPx = (trackWidthPx - iconWidthPx).coerceAtLeast(0)
+            val travelYPx = (trackHeightPx - iconWidthPx).coerceAtLeast(0)
+            val path = createSunPath(trackWidthPx, trackHeightPx)
+            val pathMeasure = PathMeasure(path, false)
+            val sunPosition = FloatArray(2)
+            val progressDistance = pathMeasure.length * (clock.progress / 100f)
+            pathMeasure.getPosTan(progressDistance, sunPosition, null)
+            val sunLeftPx = (sunPosition[0] - iconWidthPx / 2f)
+                .roundToInt()
+                .coerceIn(0, travelXPx)
+            val sunTopPx = (sunPosition[1] - iconWidthPx / 2f)
+                .roundToInt()
+                .coerceIn(0, travelYPx)
+            views.setImageViewBitmap(
+                R.id.widget_day_progress,
+                createProgressBitmap(
+                    path = path,
+                    widthPx = trackWidthPx,
+                    heightPx = trackHeightPx,
+                    progress = clock.progress,
+                    density = density,
+                ),
+            )
+            views.setViewPadding(
+                R.id.widget_sun_anchor,
+                sunLeftPx,
+                sunTopPx,
+                travelXPx - sunLeftPx,
+                travelYPx - sunTopPx,
+            )
+            views.setViewVisibility(
+                R.id.widget_sun_icon,
+                if (clock.isDaylight) View.VISIBLE else View.GONE,
+            )
 
             val settingsIntent = Intent(context, SettingsActivity::class.java)
             val settingsPendingIntent = PendingIntent.getActivity(
@@ -90,5 +158,53 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_root, settingsPendingIntent)
             manager.updateAppWidget(widgetId, views)
         }
+
+        private fun createSunPath(widthPx: Int, heightPx: Int): Path {
+            val scaleX = widthPx / SUN_PATH_WIDTH
+            val scaleY = heightPx / SUN_PATH_HEIGHT
+            return Path().apply {
+                moveTo(17 * scaleX, 20 * scaleY)
+                cubicTo(
+                    106 * scaleX,
+                    10 * scaleY,
+                    194 * scaleX,
+                    10 * scaleY,
+                    283 * scaleX,
+                    20 * scaleY,
+                )
+            }
+        }
+
+        private fun createProgressBitmap(
+            path: Path,
+            widthPx: Int,
+            heightPx: Int,
+            progress: Int,
+            density: Float,
+        ): Bitmap {
+            val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF283248.toInt()
+                strokeWidth = 2 * density
+                strokeCap = Paint.Cap.ROUND
+                style = Paint.Style.STROKE
+            }
+            canvas.drawPath(path, trackPaint)
+
+            if (progress > 0) {
+                val pathMeasure = PathMeasure(path, false)
+                val progressPath = Path()
+                val progressDistance = pathMeasure.length * (progress.coerceIn(0, 100) / 100f)
+                if (pathMeasure.getSegment(0f, progressDistance, progressPath, true)) {
+                    trackPaint.color = 0xFFEAAF65.toInt()
+                    canvas.drawPath(progressPath, trackPaint)
+                }
+            }
+            return bitmap
+        }
+
+        private const val SUN_PATH_WIDTH = 300f
+        private const val SUN_PATH_HEIGHT = 32f
     }
 }
