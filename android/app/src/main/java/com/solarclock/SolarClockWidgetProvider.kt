@@ -111,8 +111,8 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
             )
             val density = context.resources.displayMetrics.density
             val trackWidthPx = ((widgetWidthDp - 40).coerceAtLeast(24) * density).roundToInt()
-            val trackHeightPx = (32 * density).roundToInt()
-            val iconWidthPx = (24 * density).roundToInt()
+            val trackHeightPx = (24 * density).roundToInt()
+            val iconWidthPx = (18 * density).roundToInt()
             val travelXPx = (trackWidthPx - iconWidthPx).coerceAtLeast(0)
             val travelYPx = (trackHeightPx - iconWidthPx).coerceAtLeast(0)
             val path = createArcPath(trackWidthPx, trackHeightPx)

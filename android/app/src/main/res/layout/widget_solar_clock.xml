@@ -6,9 +6,9 @@
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:paddingStart="20dp"
-    android:paddingTop="8dp"
+    android:paddingTop="2dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="2dp">
 
     <TextView
         android:id="@+id/widget_label"
@@ -16,14 +16,13 @@
         android:layout_height="wrap_content"
         android:text="SOLAR TIME"
         android:textColor="#D5AD78"
-        android:textSize="10sp"
+        android:textSize="9sp"
         android:textStyle="bold"
         android:letterSpacing="0.18" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -36,7 +35,7 @@
             android:includeFontPadding="false"
             android:text="--:--"
             android:textColor="#FF4FD8"
-            android:textSize="42sp"
+            android:textSize="30sp"
             android:textStyle="normal" />
 
     </LinearLayout>
@@ -44,7 +43,6 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -54,7 +52,7 @@
             android:layout_height="wrap_content"
             android:text="Real --:--"
             android:textColor="#9DA7BD"
-            android:textSize="12sp" />
+            android:textSize="10sp" />
 
         <TextView
             android:id="@+id/widget_place"
@@ -66,13 +64,12 @@
             android:ellipsize="end"
             android:text="Seattle"
             android:textColor="#9DA7BD"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="32dp"
-        android:layout_marginTop="4dp">
+        android:layout_height="24dp">
 
         <ImageView
             android:id="@+id/widget_day_progress"
@@ -87,8 +84,8 @@
 
             <ImageView
                 android:id="@+id/widget_moon_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:contentDescription="@string/widget_moon_icon_description"
                 android:layout_gravity="start|top"
                 android:scaleType="centerInside"
@@ -96,8 +93,8 @@
 
             <ImageView
                 android:id="@+id/widget_sun_icon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:contentDescription="@string/widget_sun_icon_description"
                 android:layout_gravity="start|top"
                 android:scaleType="centerInside"
@@ -108,7 +105,6 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -119,7 +115,7 @@
             android:layout_weight="1"
             android:text="Rise --:--"
             android:textColor="#8E98AB"
-            android:textSize="10sp" />
+            android:textSize="9sp" />
 
         <TextView
             android:id="@+id/widget_sunset"
@@ -127,6 +123,6 @@
             android:layout_height="wrap_content"
             android:text="Set --:--"
             android:textColor="#8E98AB"
-            android:textSize="10sp" />
+            android:textSize="9sp" />
     </LinearLayout>
 </LinearLayout>
