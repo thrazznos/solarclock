@@ -1,7 +1,9 @@
 package com.solarclock
 
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.acos
@@ -11,6 +13,7 @@ import kotlin.math.tan
 import kotlin.math.cos
 import kotlin.math.asin
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 internal data class SolarEvents(
     val sunrise: Double?,
@@ -28,6 +31,7 @@ internal data class WidgetClock(
     val sunset: String,
     val progress: Int,
     val isDaylight: Boolean,
+    val isNight: Boolean,
     val status: SolarEvents.Status,
 )
 
@@ -60,19 +64,43 @@ internal object SolarMath {
         )
         val daylightStart = today.sunrise
         val daylightEnd = today.sunset
-        val isDaylight =
+        val sunriseDateTime = daylightStart?.let { eventDateTime(date, it, now.zone) }
+        val sunsetDateTime = daylightEnd?.let { eventDateTime(date, it, now.zone) }
+        val daylightInterval = if (
             today.status == SolarEvents.Status.AVAILABLE &&
-            daylightStart != null &&
-            daylightEnd != null &&
-            nowMinutes in daylightStart..daylightEnd
-        val progress = if (
-            isDaylight && daylightStart != null && daylightEnd != null
+            sunriseDateTime != null &&
+            sunsetDateTime != null &&
+            !now.isBefore(sunriseDateTime) &&
+            !now.isAfter(sunsetDateTime)
         ) {
-            ((nowMinutes - daylightStart) / (daylightEnd - daylightStart) * 100)
-                .roundToInt()
-                .coerceIn(0, 100)
+            sunriseDateTime to sunsetDateTime
         } else {
-            0
+            null
+        }
+        val nightInterval = if (
+            today.status == SolarEvents.Status.AVAILABLE &&
+            sunriseDateTime != null &&
+            sunsetDateTime != null
+        ) {
+            when {
+                now.isBefore(sunriseDateTime) -> yesterday.sunset?.let {
+                    eventDateTime(date.minusDays(1), it, now.zone) to sunriseDateTime
+                }
+                now.isAfter(sunsetDateTime) -> tomorrow.sunrise?.let {
+                    sunsetDateTime to eventDateTime(date.plusDays(1), it, now.zone)
+                }
+                else -> null
+            }
+        } else {
+            null
+        }
+        val isDaylight = daylightInterval != null
+        val isNight = nightInterval != null
+        val progress = when {
+            daylightInterval != null ->
+                intervalProgress(now, daylightInterval.first, daylightInterval.second)
+            nightInterval != null -> intervalProgress(now, nightInterval.first, nightInterval.second)
+            else -> 0
         }
 
         return WidgetClock(
@@ -82,8 +110,28 @@ internal object SolarMath {
             sunset = today.sunset?.let { formatClock(it, use24HourTime) } ?: "--:--",
             progress = progress,
             isDaylight = isDaylight,
+            isNight = isNight,
             status = today.status,
         )
+    }
+
+    private fun eventDateTime(date: LocalDate, minutes: Double, zone: ZoneId): ZonedDateTime =
+        date.atStartOfDay()
+            .plusNanos((minutes * 60_000_000_000.0).roundToLong())
+            .atZone(zone)
+
+    private fun intervalProgress(
+        now: ZonedDateTime,
+        start: ZonedDateTime,
+        end: ZonedDateTime,
+    ): Int {
+        val startInstant = start.toInstant()
+        val totalMillis = Duration.between(startInstant, end.toInstant()).toMillis()
+        if (totalMillis <= 0) return 0
+        val elapsedMillis = Duration.between(startInstant, now.toInstant()).toMillis()
+        return (elapsedMillis.toDouble() / totalMillis * 100)
+            .roundToInt()
+            .coerceIn(0, 100)
     }
 
     fun defaultLatitude() = DEFAULT_LATITUDE

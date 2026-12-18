@@ -181,6 +181,36 @@ export function localMinutes(date: Date) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60
 }
 
+export function calculateNightProgress(
+  now: Date,
+  today: SolarEvents,
+  yesterday: SolarEvents,
+  tomorrow: SolarEvents,
+) {
+  if (today.status !== 'available' || !today.sunrise || !today.sunset) return null
+
+  const currentTime = now.getTime()
+  const sunrise = today.sunrise.getTime()
+  const sunset = today.sunset.getTime()
+  let start: number
+  let end: number
+
+  if (currentTime < sunrise) {
+    if (!yesterday.sunset) return null
+    start = yesterday.sunset.getTime()
+    end = sunrise
+  } else if (currentTime > sunset) {
+    if (!tomorrow.sunrise) return null
+    start = sunset
+    end = tomorrow.sunrise.getTime()
+  } else {
+    return null
+  }
+
+  if (end <= start || currentTime < start || currentTime > end) return null
+  return (currentTime - start) / (end - start)
+}
+
 function remap(
   value: number,
   sourceStart: number,

@@ -72,6 +72,9 @@ button { cursor: pointer; }
 .sun-arc { fill: none; stroke: rgba(216,177,119,.18); stroke-width: 2; stroke-dasharray: 5 9; }
 .horizon { stroke: rgba(255,255,255,.11); stroke-width: 1; }
 .sun { fill: #efaf62; filter: drop-shadow(0 0 12px rgba(239,175,98,.75)); }
+.moon-glow { fill: rgba(49,79,251,.38); filter: drop-shadow(0 0 14px rgba(67,231,255,.8)); }
+.moon-core { fill: #43e7ff; filter: drop-shadow(0 0 8px rgba(67,231,255,.85)); }
+.moon-sparkle { fill: #ff5bcf; filter: drop-shadow(0 0 5px rgba(255,91,207,.9)); }
 .polar-label { fill: #aab2c4; font-size: 16px; letter-spacing: .18em; }
 .event-row {
   display: grid;

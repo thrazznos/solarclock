@@ -81,9 +81,18 @@
             android:scaleType="fitXY" />
 
         <FrameLayout
-            android:id="@+id/widget_sun_anchor"
+            android:id="@+id/widget_marker_anchor"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
+
+            <ImageView
+                android:id="@+id/widget_moon_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/widget_moon_icon_description"
+                android:layout_gravity="start|top"
+                android:scaleType="centerInside"
+                android:src="@drawable/moon_icon" />
 
             <ImageView
                 android:id="@+id/widget_sun_icon"

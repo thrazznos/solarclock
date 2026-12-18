@@ -3,6 +3,7 @@ import {
   DEFAULT_TARGETS,
   formatClock,
   calculateSolarEvents,
+  calculateNightProgress,
   localMinutes,
   realToSolar,
   timeStringToMinutes,
@@ -92,5 +93,61 @@ describe('solar-time mapping', () => {
 
     expect(realToSolar(new Date(2026, 0, 15, 0, 0), today, yesterday, tomorrow)).not.toBeNull()
     expect(realToSolar(new Date(2026, 0, 15, 23, 59), today, yesterday, tomorrow)).not.toBeNull()
+  })
+})
+
+describe('nighttime moon progress', () => {
+  it('uses the entire sunset-to-sunrise interval across midnight', () => {
+    const today: SolarEvents = {
+      sunrise: new Date('2026-01-15T06:00:00Z'),
+      sunset: new Date('2026-01-15T18:00:00Z'),
+      solarNoon: null,
+      status: 'available',
+    }
+    const yesterday = {
+      ...today,
+      sunrise: new Date('2026-01-14T06:00:00Z'),
+      sunset: new Date('2026-01-14T18:00:00Z'),
+    }
+    const tomorrow = {
+      ...today,
+      sunrise: new Date('2026-01-16T06:00:00Z'),
+      sunset: new Date('2026-01-16T18:00:00Z'),
+    }
+
+    expect(calculateNightProgress(new Date('2026-01-15T23:00:00Z'), today, yesterday, tomorrow))
+      .toBeCloseTo(5 / 12)
+
+    const nextDay = {
+      ...today,
+      sunrise: new Date('2026-01-16T06:00:00Z'),
+      sunset: new Date('2026-01-16T18:00:00Z'),
+    }
+    expect(calculateNightProgress(new Date('2026-01-16T00:00:00Z'), nextDay, today, tomorrow))
+      .toBeCloseTo(0.5)
+    expect(calculateNightProgress(new Date('2026-01-15T12:00:00Z'), today, yesterday, tomorrow))
+      .toBeNull()
+  })
+
+  it('uses elapsed time through a daylight-saving transition', () => {
+    const today: SolarEvents = {
+      sunrise: new Date('2026-03-07T06:30:00-08:00'),
+      sunset: new Date('2026-03-07T17:30:00-08:00'),
+      solarNoon: null,
+      status: 'available',
+    }
+    const yesterday = {
+      ...today,
+      sunrise: new Date('2026-03-06T06:30:00-08:00'),
+      sunset: new Date('2026-03-06T17:30:00-08:00'),
+    }
+    const tomorrow = {
+      ...today,
+      sunrise: new Date('2026-03-08T07:30:00-07:00'),
+      sunset: new Date('2026-03-08T19:30:00-07:00'),
+    }
+
+    expect(calculateNightProgress(new Date('2026-03-07T23:30:00-08:00'), today, yesterday, tomorrow))
+      .toBeCloseTo(6 / 13)
   })
 })

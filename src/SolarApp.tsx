@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import './solar.css'
 import {
   calculateSolarEvents,
+  calculateNightProgress,
   DEFAULT_TARGETS,
   formatClock,
-  localMinutes,
   realToSolar,
   timeStringToMinutes,
   validateCoordinates,
@@ -76,6 +76,13 @@ function makeRelativeDate(date: Date, days: number) {
   return copy
 }
 
+function getArcPosition(progress: number) {
+  return {
+    x: 50 + 500 * progress,
+    y: 155 - 510 * progress * (1 - progress),
+  }
+}
+
 function App() {
   const [settings, setSettings] = useState(loadSettings)
   const [now, setNow] = useState(() => new Date())
@@ -115,12 +122,18 @@ function App() {
 
   const sunProgress = useMemo(() => {
     if (events.today.status !== 'available' || !events.today.sunrise || !events.today.sunset) return null
-    const start = localMinutes(events.today.sunrise)
-    const end = localMinutes(events.today.sunset)
-    const minute = localMinutes(now)
-    if (minute < start || minute > end) return null
-    return (minute - start) / (end - start)
+    const start = events.today.sunrise.getTime()
+    const end = events.today.sunset.getTime()
+    const current = now.getTime()
+    if (current < start || current > end) return null
+    return (current - start) / (end - start)
   }, [events.today, now])
+  const moonProgress = useMemo(
+    () => calculateNightProgress(now, events.today, events.yesterday, events.tomorrow),
+    [now, events.today, events.yesterday, events.tomorrow],
+  )
+  const sunPosition = sunProgress === null ? null : getArcPosition(sunProgress)
+  const moonPosition = moonProgress === null ? null : getArcPosition(moonProgress)
 
   const useGeolocation = () => {
     if (!navigator.geolocation) {
@@ -190,16 +203,32 @@ function App() {
         </p>
 
         {settings.showSunVisual && (
-          <div className="sun-visual" aria-label="Sun position through the day">
+          <div className="sun-visual" aria-label="Sun and moon position through day and night">
             <svg viewBox="0 0 600 190" role="img">
               <path className="sun-arc" d="M 50 155 Q 300 -100 550 155" />
-              {events.today.status === 'available' && sunProgress !== null && (
+              {sunPosition !== null && (
                 <circle
                   className="sun"
-                  cx={50 + 500 * sunProgress}
-                  cy={155 - 310 * Math.sin(Math.PI * sunProgress)}
+                  cx={sunPosition.x}
+                  cy={sunPosition.y}
                   r="18"
                 />
+              )}
+              {moonPosition !== null && (
+                <g transform={`translate(${moonPosition.x - 22} ${moonPosition.y - 22})`}>
+                  <path
+                    className="moon-glow"
+                    d="M28,3 C15,3 5,13 5,22 C5,32 14,41 24,41 C18,37 14,30 14,22 C14,13 20,6 28,3 Z"
+                  />
+                  <path
+                    className="moon-core"
+                    d="M28,6 C17,6 9,13 9,22 C9,30 15,37 23,37 C18,33 16,28 16,22 C16,15 20,9 28,6 Z"
+                  />
+                  <path
+                    className="moon-sparkle"
+                    d="M36,9 L37.2,12.2 L40.5,13.4 L37.2,14.6 L36,18 L34.8,14.6 L31.5,13.4 L34.8,12.2 Z"
+                  />
+                </g>
               )}
               {events.today.status !== 'available' && (
                 <text x="300" y="120" textAnchor="middle" className="polar-label">
@@ -280,7 +309,7 @@ function App() {
                 <input type="checkbox" checked={settings.showRealTime} onChange={(event) => setSettings((current) => ({ ...current, showRealTime: event.target.checked }))} />
               </label>
               <label>
-                <span><strong>Sun visual</strong><small>Show sun position</small></span>
+                <span><strong>Sun and moon visual</strong><small>Show daylight and nighttime position</small></span>
                 <input type="checkbox" checked={settings.showSunVisual} onChange={(event) => setSettings((current) => ({ ...current, showSunVisual: event.target.checked }))} />
               </label>
             </div>

@@ -115,15 +115,16 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
             val iconWidthPx = (24 * density).roundToInt()
             val travelXPx = (trackWidthPx - iconWidthPx).coerceAtLeast(0)
             val travelYPx = (trackHeightPx - iconWidthPx).coerceAtLeast(0)
-            val path = createSunPath(trackWidthPx, trackHeightPx)
+            val path = createArcPath(trackWidthPx, trackHeightPx)
             val pathMeasure = PathMeasure(path, false)
-            val sunPosition = FloatArray(2)
-            val progressDistance = pathMeasure.length * (clock.progress / 100f)
-            pathMeasure.getPosTan(progressDistance, sunPosition, null)
-            val sunLeftPx = (sunPosition[0] - iconWidthPx / 2f)
+            val markerPosition = FloatArray(2)
+            val progress = clock.progress / 100f
+            val progressDistance = pathMeasure.length * progress
+            pathMeasure.getPosTan(progressDistance, markerPosition, null)
+            val markerLeftPx = (markerPosition[0] - iconWidthPx / 2f)
                 .roundToInt()
                 .coerceIn(0, travelXPx)
-            val sunTopPx = (sunPosition[1] - iconWidthPx / 2f)
+            val markerTopPx = (markerPosition[1] - iconWidthPx / 2f)
                 .roundToInt()
                 .coerceIn(0, travelYPx)
             views.setImageViewBitmap(
@@ -134,18 +135,27 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
                     heightPx = trackHeightPx,
                     progress = clock.progress,
                     density = density,
+                    progressColor = if (clock.isNight) {
+                        0xFF43E7FF.toInt()
+                    } else {
+                        0xFFEAAF65.toInt()
+                    },
                 ),
             )
             views.setViewPadding(
-                R.id.widget_sun_anchor,
-                sunLeftPx,
-                sunTopPx,
-                travelXPx - sunLeftPx,
-                travelYPx - sunTopPx,
+                R.id.widget_marker_anchor,
+                markerLeftPx,
+                markerTopPx,
+                travelXPx - markerLeftPx,
+                travelYPx - markerTopPx,
             )
             views.setViewVisibility(
                 R.id.widget_sun_icon,
                 if (clock.isDaylight) View.VISIBLE else View.GONE,
+            )
+            views.setViewVisibility(
+                R.id.widget_moon_icon,
+                if (clock.isNight) View.VISIBLE else View.GONE,
             )
 
             val settingsIntent = Intent(context, SettingsActivity::class.java)
@@ -159,7 +169,7 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(widgetId, views)
         }
 
-        private fun createSunPath(widthPx: Int, heightPx: Int): Path {
+        private fun createArcPath(widthPx: Int, heightPx: Int): Path {
             val scaleX = widthPx / SUN_PATH_WIDTH
             val scaleY = heightPx / SUN_PATH_HEIGHT
             return Path().apply {
@@ -181,6 +191,7 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
             heightPx: Int,
             progress: Int,
             density: Float,
+            progressColor: Int,
         ): Bitmap {
             val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
@@ -197,7 +208,7 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
                 val progressPath = Path()
                 val progressDistance = pathMeasure.length * (progress.coerceIn(0, 100) / 100f)
                 if (pathMeasure.getSegment(0f, progressDistance, progressPath, true)) {
-                    trackPaint.color = 0xFFEAAF65.toInt()
+                    trackPaint.color = progressColor
                     canvas.drawPath(progressPath, trackPaint)
                 }
             }
