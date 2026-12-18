@@ -258,6 +258,15 @@ function App() {
         </p>
       </section>
 
+      <a
+        className="repository-link"
+        href="https://github.com/thrazznos/solarclock"
+        target="_blank"
+        rel="noreferrer"
+      >
+        Source on GitHub
+      </a>
+
       {settingsOpen && (
         <div
           className="settings-backdrop"
