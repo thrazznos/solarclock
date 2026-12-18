@@ -88,6 +88,7 @@ function App() {
   const [settings, setSettings] = useState(loadSettings)
   const [now, setNow] = useState(() => new Date())
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const [status, setStatus] = useState('')
   const [draftLatitude, setDraftLatitude] = useState(String(settings.latitude))
   const [draftLongitude, setDraftLongitude] = useState(String(settings.longitude))
@@ -102,6 +103,15 @@ function App() {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    if (!aboutOpen) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAboutOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [aboutOpen])
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
@@ -258,14 +268,54 @@ function App() {
         </p>
       </section>
 
-      <a
-        className="repository-link"
-        href="https://github.com/thrazznos/solarclock"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Source on GitHub
-      </a>
+      <footer className="app-footer">
+        <a
+          className="footer-link"
+          href="https://github.com/thrazznos/solarclock"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Source on GitHub
+        </a>
+        <button className="footer-link" type="button" onClick={() => setAboutOpen(true)}>
+          About
+        </button>
+      </footer>
+
+      {aboutOpen && (
+        <div
+          className="about-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setAboutOpen(false)
+          }}
+        >
+          <section
+            className="about-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="about-title"
+            aria-describedby="about-description"
+          >
+            <div className="panel-heading">
+              <div><p className="eyebrow">ABOUT</p><h2 id="about-title">How solar time works</h2></div>
+              <button type="button" className="close-button" aria-label="Close about" onClick={() => setAboutOpen(false)}>×</button>
+            </div>
+            <p id="about-description">
+              Solar Clock maps the changing length of daylight to consistent solar-clock
+              times throughout the year. It estimates sunrise and sunset from your
+              coordinates, which you can provide with browser location or enter yourself,
+              then scales the real time between those events onto your chosen solar
+              sunrise and sunset.
+            </p>
+            <p>
+              The default targets are 6:00 AM for sunrise and 6:30 PM for sunset, a
+              12.5-hour solar day. Adjust them in Settings to suit your preference.
+              Nighttime is mapped between sunset and the following sunrise too.
+            </p>
+          </section>
+        </div>
+      )}
 
       {settingsOpen && (
         <div

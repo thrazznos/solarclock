@@ -91,20 +91,50 @@ button { cursor: pointer; }
 .event-row strong { font-size: 14px; font-weight: 600; }
 .location { margin: 14px 0 0; color: #c7cbd4; font-size: 12px; letter-spacing: .03em; }
 .location span { color: #737d91; }
-.repository-link {
+.app-footer {
   position: absolute;
   z-index: 1;
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.footer-link {
+  border: 0;
+  background: transparent;
+  padding: 4px;
   color: #737d91;
   font-size: 12px;
   letter-spacing: .04em;
   text-decoration: none;
+  cursor: pointer;
   transition: color .2s ease;
 }
-.repository-link:hover { color: #c7cbd4; }
-.repository-link:focus-visible { outline: 1px solid #d5ad78; outline-offset: 4px; }
+.footer-link:hover { color: #c7cbd4; }
+.footer-link:focus-visible { outline: 1px solid #d5ad78; outline-offset: 4px; }
+.about-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4,7,14,.62);
+  backdrop-filter: blur(8px);
+}
+.about-panel {
+  width: min(440px,100%);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 14px;
+  background: #101725;
+  padding: 24px;
+  box-shadow: 0 24px 80px rgba(0,0,0,.4);
+}
+.about-panel .panel-heading { align-items: center; padding-bottom: 16px; }
+.about-panel .panel-heading h2 { color: #f7f4eb; font-size: 20px; }
+.about-panel > p { margin: 16px 0 0; color: #aab2c4; font-size: 14px; line-height: 1.65; }
 .settings-backdrop {
   position: fixed;
   z-index: 20;
