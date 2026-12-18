@@ -27,8 +27,9 @@ internal data class SolarEvents(
 internal data class WidgetClock(
     val solarTime: String,
     val realTime: String,
-    val sunrise: String,
-    val sunset: String,
+    val startMarker: String,
+    val centerMarker: String,
+    val endMarker: String,
     val progress: Int,
     val isDaylight: Boolean,
     val isNight: Boolean,
@@ -102,17 +103,57 @@ internal object SolarMath {
             nightInterval != null -> intervalProgress(now, nightInterval.first, nightInterval.second)
             else -> 0
         }
+        val solarNoonDateTime = today.solarNoon?.let { eventDateTime(date, it, now.zone) }
+        val markers = when {
+            daylightInterval != null -> Triple(
+                formatMarker("Sunrise", daylightInterval.first, use24HourTime),
+                formatMarker("Solar noon", solarNoonDateTime, use24HourTime),
+                formatMarker("Sunset", daylightInterval.second, use24HourTime),
+            )
+            nightInterval != null -> Triple(
+                formatMarker("Sunset", nightInterval.first, use24HourTime),
+                formatMarker(
+                    "Solar midnight",
+                    intervalMidpoint(nightInterval.first, nightInterval.second),
+                    use24HourTime,
+                ),
+                formatMarker("Sunrise", nightInterval.second, use24HourTime),
+            )
+            else -> Triple(
+                formatMarker("Sunrise", sunriseDateTime, use24HourTime),
+                formatMarker("Solar noon", solarNoonDateTime, use24HourTime),
+                formatMarker("Sunset", sunsetDateTime, use24HourTime),
+            )
+        }
 
         return WidgetClock(
             solarTime = solar?.let { formatClock(it, use24HourTime) } ?: "--:--",
             realTime = formatRealTime(now, use24HourTime),
-            sunrise = today.sunrise?.let { formatClock(it, use24HourTime) } ?: "--:--",
-            sunset = today.sunset?.let { formatClock(it, use24HourTime) } ?: "--:--",
+            startMarker = markers.first,
+            centerMarker = markers.second,
+            endMarker = markers.third,
             progress = progress,
             isDaylight = isDaylight,
             isNight = isNight,
             status = today.status,
         )
+    }
+
+    private fun intervalMidpoint(start: ZonedDateTime, end: ZonedDateTime): ZonedDateTime {
+        val startInstant = start.toInstant()
+        val halfDurationMillis = Duration.between(startInstant, end.toInstant()).toMillis() / 2
+        return startInstant.plusMillis(halfDurationMillis).atZone(start.zone)
+    }
+
+    private fun formatMarker(
+        label: String,
+        time: ZonedDateTime?,
+        use24HourTime: Boolean,
+    ): String {
+        val value = time?.let {
+            formatClock(it.hour * 60.0 + it.minute + it.second / 60.0, use24HourTime)
+        } ?: "--:--"
+        return "$label\n$value"
     }
 
     private fun eventDateTime(date: LocalDate, minutes: Double, zone: ZoneId): ZonedDateTime =

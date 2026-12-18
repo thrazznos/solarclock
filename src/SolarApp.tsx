@@ -3,6 +3,7 @@ import './solar.css'
 import {
   calculateSolarEvents,
   calculateNightProgress,
+  calculateSolarMidnight,
   DEFAULT_TARGETS,
   formatClock,
   realToSolar,
@@ -132,8 +133,14 @@ function App() {
     () => calculateNightProgress(now, events.today, events.yesterday, events.tomorrow),
     [now, events.today, events.yesterday, events.tomorrow],
   )
+  const solarMidnight = useMemo(
+    () => calculateSolarMidnight(now, events.today, events.yesterday, events.tomorrow),
+    [now, events.today, events.yesterday, events.tomorrow],
+  )
   const sunPosition = sunProgress === null ? null : getArcPosition(sunProgress)
   const moonPosition = moonProgress === null ? null : getArcPosition(moonProgress)
+  const centerEventLabel = moonProgress === null ? 'Solar noon' : 'Solar midnight'
+  const centerEvent = moonProgress === null ? events.today.solarNoon : solarMidnight
 
   const useGeolocation = () => {
     if (!navigator.geolocation) {
@@ -242,7 +249,7 @@ function App() {
 
         <div className="event-row">
           <div><span>Sunrise</span><strong>{formatEvent(events.today.sunrise, settings.timeFormat)}</strong></div>
-          <div><span>Solar noon</span><strong>{formatEvent(events.today.solarNoon, settings.timeFormat)}</strong></div>
+          <div><span>{centerEventLabel}</span><strong>{formatEvent(centerEvent, settings.timeFormat)}</strong></div>
           <div><span>Sunset</span><strong>{formatEvent(events.today.sunset, settings.timeFormat)}</strong></div>
         </div>
         <p className="location">

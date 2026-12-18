@@ -187,6 +187,28 @@ export function calculateNightProgress(
   yesterday: SolarEvents,
   tomorrow: SolarEvents,
 ) {
+  const period = getNightPeriod(now, today, yesterday, tomorrow)
+  if (!period) return null
+  return (now.getTime() - period.start) / (period.end - period.start)
+}
+
+export function calculateSolarMidnight(
+  now: Date,
+  today: SolarEvents,
+  yesterday: SolarEvents,
+  tomorrow: SolarEvents,
+) {
+  const period = getNightPeriod(now, today, yesterday, tomorrow)
+  if (!period) return null
+  return new Date(period.start + (period.end - period.start) / 2)
+}
+
+function getNightPeriod(
+  now: Date,
+  today: SolarEvents,
+  yesterday: SolarEvents,
+  tomorrow: SolarEvents,
+) {
   if (today.status !== 'available' || !today.sunrise || !today.sunset) return null
 
   const currentTime = now.getTime()
@@ -208,7 +230,7 @@ export function calculateNightProgress(
   }
 
   if (end <= start || currentTime < start || currentTime > end) return null
-  return (currentTime - start) / (end - start)
+  return { start, end }
 }
 
 function remap(

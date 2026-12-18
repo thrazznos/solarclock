@@ -94,8 +94,9 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
                 "Real ${clock.realTime}",
             )
             views.setTextViewText(R.id.widget_place, settings.placeName)
-            views.setTextViewText(R.id.widget_sunrise, "Rise ${clock.sunrise}")
-            views.setTextViewText(R.id.widget_sunset, "Set ${clock.sunset}")
+            views.setTextViewText(R.id.widget_start_marker, clock.startMarker)
+            views.setTextViewText(R.id.widget_center_marker, clock.centerMarker)
+            views.setTextViewText(R.id.widget_end_marker, clock.endMarker)
             val options = manager.getAppWidgetOptions(widgetId)
             val widthKey = if (
                 context.resources.configuration.orientation ==

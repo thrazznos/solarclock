@@ -4,6 +4,7 @@ import {
   formatClock,
   calculateSolarEvents,
   calculateNightProgress,
+  calculateSolarMidnight,
   localMinutes,
   realToSolar,
   timeStringToMinutes,
@@ -117,6 +118,8 @@ describe('nighttime moon progress', () => {
 
     expect(calculateNightProgress(new Date('2026-01-15T23:00:00Z'), today, yesterday, tomorrow))
       .toBeCloseTo(5 / 12)
+    expect(calculateSolarMidnight(new Date('2026-01-15T23:00:00Z'), today, yesterday, tomorrow))
+      .toEqual(new Date('2026-01-16T00:00:00Z'))
 
     const nextDay = {
       ...today,
@@ -125,7 +128,11 @@ describe('nighttime moon progress', () => {
     }
     expect(calculateNightProgress(new Date('2026-01-16T00:00:00Z'), nextDay, today, tomorrow))
       .toBeCloseTo(0.5)
+    expect(calculateSolarMidnight(new Date('2026-01-16T00:00:00Z'), nextDay, today, tomorrow))
+      .toEqual(new Date('2026-01-16T00:00:00Z'))
     expect(calculateNightProgress(new Date('2026-01-15T12:00:00Z'), today, yesterday, tomorrow))
+      .toBeNull()
+    expect(calculateSolarMidnight(new Date('2026-01-15T12:00:00Z'), today, yesterday, tomorrow))
       .toBeNull()
   })
 
@@ -149,5 +156,7 @@ describe('nighttime moon progress', () => {
 
     expect(calculateNightProgress(new Date('2026-03-07T23:30:00-08:00'), today, yesterday, tomorrow))
       .toBeCloseTo(6 / 13)
+    expect(calculateSolarMidnight(new Date('2026-03-07T23:30:00-08:00'), today, yesterday, tomorrow))
+      .toEqual(new Date('2026-03-08T08:00:00Z'))
   })
 })

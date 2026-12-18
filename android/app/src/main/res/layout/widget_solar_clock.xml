@@ -6,9 +6,9 @@
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:paddingStart="20dp"
-    android:paddingTop="2dp"
+    android:paddingTop="0dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="2dp">
+    android:paddingBottom="0dp">
 
     <TextView
         android:id="@+id/widget_label"
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:text="SOLAR TIME"
         android:textColor="#D5AD78"
-        android:textSize="9sp"
+        android:textSize="8sp"
         android:textStyle="bold"
         android:letterSpacing="0.18" />
 
@@ -35,7 +35,7 @@
             android:includeFontPadding="false"
             android:text="--:--"
             android:textColor="#FF4FD8"
-            android:textSize="30sp"
+            android:textSize="28sp"
             android:textStyle="normal" />
 
     </LinearLayout>
@@ -52,7 +52,7 @@
             android:layout_height="wrap_content"
             android:text="Real --:--"
             android:textColor="#9DA7BD"
-            android:textSize="10sp" />
+            android:textSize="9sp" />
 
         <TextView
             android:id="@+id/widget_place"
@@ -64,7 +64,7 @@
             android:ellipsize="end"
             android:text="Seattle"
             android:textColor="#9DA7BD"
-            android:textSize="10sp" />
+            android:textSize="9sp" />
     </LinearLayout>
 
     <FrameLayout
@@ -109,20 +109,42 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/widget_sunrise"
+            android:id="@+id/widget_start_marker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Rise --:--"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:text="Sunrise&#10;--:--"
             android:textColor="#8E98AB"
-            android:textSize="9sp" />
+            android:textSize="8sp" />
 
         <TextView
-            android:id="@+id/widget_sunset"
-            android:layout_width="wrap_content"
+            android:id="@+id/widget_center_marker"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="Set --:--"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:text="Solar noon&#10;--:--"
             android:textColor="#8E98AB"
-            android:textSize="9sp" />
+            android:textSize="8sp" />
+
+        <TextView
+            android:id="@+id/widget_end_marker"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="end|center_vertical"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:text="Sunset&#10;--:--"
+            android:textColor="#8E98AB"
+            android:textSize="8sp" />
     </LinearLayout>
 </LinearLayout>
