@@ -65,7 +65,18 @@ button { cursor: pointer; }
   font-variant-numeric: tabular-nums;
   text-shadow: 0 0 32px rgba(255,60,172,.2);
 }
-.real-time { margin: 14px 0 0; color: #9da7bd; font-size: clamp(16px,2.5vw,22px); font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.real-time {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 0 0;
+  color: #9da7bd;
+  font-size: clamp(16px,2.5vw,22px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+}
+.real-time-label { color: #737d91; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
 .date { margin: 22px 0 10px; color: #aab2c4; font-size: 15px; letter-spacing: .04em; }
 .sun-visual { width: min(600px,86vw); height: 190px; margin: 0 auto 4px; }
 .sun-visual svg { width: 100%; height: 100%; overflow: visible; }

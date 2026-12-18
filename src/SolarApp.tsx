@@ -29,7 +29,7 @@ const DEFAULT_SETTINGS: Settings = {
   longitude: -122.3321,
   locationName: 'Seattle',
   targets: DEFAULT_TARGETS,
-  showRealTime: true,
+  showRealTime: false,
   showSunVisual: true,
   timeFormat: '24h',
 }
@@ -214,7 +214,12 @@ function App() {
       <section className="clock-card" aria-live="polite">
         <p className="eyebrow">SOLAR TIME</p>
         <h1 className="solar-time">{solarMinutes === null ? '--:--:--' : formatClock(solarMinutes, settings.timeFormat)}</h1>
-        {settings.showRealTime && <p className="real-time">{realTime}</p>}
+        {settings.showRealTime && (
+          <p className="real-time">
+            <span className="real-time-label">REAL TIME</span>
+            <span>{realTime}</span>
+          </p>
+        )}
         <p className="date">
           {new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(now)}
         </p>
