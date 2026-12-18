@@ -16,6 +16,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -25,6 +26,7 @@ class SettingsActivity : Activity() {
     private lateinit var longitudeField: EditText
     private lateinit var sunriseField: EditText
     private lateinit var sunsetField: EditText
+    private lateinit var use24HourSwitch: Switch
     private var locationManager: LocationManager? = null
     private var pendingLocationListener: LocationListener? = null
 
@@ -105,6 +107,20 @@ class SettingsActivity : Activity() {
         )
 
         content.addView(TextView(this).apply {
+            text = "Clock format"
+            textSize = 13f
+            setTextColor(0xFFC5CAD5.toInt())
+            setPadding(0, dp(18), 0, dp(6))
+        })
+        use24HourSwitch = Switch(this).apply {
+            text = "Use 24-hour time"
+            isChecked = settings.use24HourTime
+            textSize = 14f
+            setTextColor(0xFFF7F4EB.toInt())
+        }
+        content.addView(use24HourSwitch)
+
+        content.addView(TextView(this).apply {
             text = "Example: 47.6062, -122.3321 for Seattle. The widget uses your device timezone."
             textSize = 12f
             setTextColor(0xFF7F899D.toInt())
@@ -180,7 +196,14 @@ class SettingsActivity : Activity() {
             return
         }
 
-        SolarClockSettings.write(this, latitude, longitude, sunrise, sunset)
+        SolarClockSettings.write(
+            this,
+            latitude,
+            longitude,
+            sunrise,
+            sunset,
+            use24HourSwitch.isChecked,
+        )
         SolarClockWidgetProvider.updateAll(this)
         finish()
     }

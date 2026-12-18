@@ -42,6 +42,12 @@ describe('solar settings', () => {
     expect(formatClock(6 * 60)).toBe('06:00:00')
     expect(formatClock(18 * 60 + 30)).toBe('18:30:00')
   })
+
+  it('formats solar clock values in 12-hour time', () => {
+    expect(formatClock(0, '12h')).toBe('12:00:00')
+    expect(formatClock(12 * 60, '12h')).toBe('12:00:00')
+    expect(formatClock(13 * 60 + 5, '12h')).toBe('1:05:00')
+  })
 })
 
 describe('solar-time mapping', () => {

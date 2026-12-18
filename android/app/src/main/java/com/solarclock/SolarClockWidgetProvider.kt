@@ -59,6 +59,7 @@ class SolarClockWidgetProvider : AppWidgetProvider() {
                 longitude = settings.longitude,
                 sunriseTarget = settings.sunriseTarget,
                 sunsetTarget = settings.sunsetTarget,
+                use24HourTime = settings.use24HourTime,
             )
             val views = RemoteViews(context.packageName, R.layout.widget_solar_clock)
             views.setTextViewText(

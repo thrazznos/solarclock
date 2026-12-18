@@ -3,7 +3,6 @@ package com.solarclock
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.acos
 import kotlin.math.floor
@@ -42,6 +41,7 @@ internal object SolarMath {
         longitude: Double,
         sunriseTarget: Int,
         sunsetTarget: Int,
+        use24HourTime: Boolean,
     ): WidgetClock {
         val date = now.toLocalDate()
         val today = events(date, latitude, longitude, now.zone)
@@ -71,13 +71,10 @@ internal object SolarMath {
         }
 
         return WidgetClock(
-            solarTime = solar?.let(::formatClock) ?: "--:--",
-            realTime = now.format(
-                DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-                    .withLocale(Locale.getDefault()),
-            ),
-            sunrise = today.sunrise?.let(::formatClock) ?: "--:--",
-            sunset = today.sunset?.let(::formatClock) ?: "--:--",
+            solarTime = solar?.let { formatClock(it, use24HourTime) } ?: "--:--",
+            realTime = formatRealTime(now, use24HourTime),
+            sunrise = today.sunrise?.let { formatClock(it, use24HourTime) } ?: "--:--",
+            sunset = today.sunset?.let { formatClock(it, use24HourTime) } ?: "--:--",
             progress = progress,
             status = today.status,
         )
@@ -251,9 +248,24 @@ internal object SolarMath {
     ) = targetStart + (value - sourceStart) / (sourceEnd - sourceStart) *
         (targetEnd - targetStart)
 
-    private fun formatClock(minutes: Double): String {
+    private fun formatClock(minutes: Double, use24HourTime: Boolean): String {
         val minuteOfDay = wrap(minutes).roundToInt() % 1440
-        return "%02d:%02d".format(minuteOfDay / 60, minuteOfDay % 60)
+        val hour24 = minuteOfDay / 60
+        val hour = if (use24HourTime) hour24 else (hour24 % 12).let { if (it == 0) 12 else it }
+        val clock = if (use24HourTime) {
+            "%02d:%02d".format(hour, minuteOfDay % 60)
+        } else {
+            "%d:%02d".format(hour, minuteOfDay % 60)
+        }
+        return clock
+    }
+
+    private fun formatRealTime(
+        now: java.time.ZonedDateTime,
+        use24HourTime: Boolean,
+    ): String {
+        val pattern = if (use24HourTime) "HH:mm" else "h:mm"
+        return now.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
     }
 
     private fun wrap(value: Double) = ((value % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY

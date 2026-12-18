@@ -9,6 +9,7 @@ import {
   timeStringToMinutes,
   validateCoordinates,
   type ClockTargets,
+  type TimeFormat,
 } from './solar'
 
 type Settings = {
@@ -18,6 +19,7 @@ type Settings = {
   targets: ClockTargets
   showRealTime: boolean
   showSunVisual: boolean
+  timeFormat: TimeFormat
 }
 
 const SETTINGS_KEY = 'solarclock.settings'
@@ -28,6 +30,7 @@ const DEFAULT_SETTINGS: Settings = {
   targets: DEFAULT_TARGETS,
   showRealTime: true,
   showSunVisual: true,
+  timeFormat: '24h',
 }
 
 function loadSettings(): Settings {
@@ -40,15 +43,31 @@ function loadSettings(): Settings {
       typeof parsed.longitude !== 'number' ||
       !validateCoordinates(parsed.latitude, parsed.longitude)
     ) return DEFAULT_SETTINGS
-    return { ...DEFAULT_SETTINGS, ...parsed, targets: parsed.targets ?? DEFAULT_TARGETS }
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      targets: parsed.targets ?? DEFAULT_TARGETS,
+      timeFormat: parsed.timeFormat === '12h' ? '12h' : '24h',
+    }
   } catch {
     return DEFAULT_SETTINGS
   }
 }
 
-function formatEvent(date: Date | null) {
+function formatEvent(date: Date | null, timeFormat: TimeFormat) {
   if (!date) return 'Unavailable'
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
+  return formatLocalTime(date, timeFormat, false)
+}
+
+function formatLocalTime(date: Date, timeFormat: TimeFormat, showSeconds: boolean) {
+  const hours = date.getHours()
+  const displayHours = timeFormat === '12h' ? (hours % 12 || 12) : hours
+  const parts = [
+    String(displayHours).padStart(timeFormat === '24h' ? 2 : 1, '0'),
+    String(date.getMinutes()).padStart(2, '0'),
+  ]
+  if (showSeconds) parts.push(String(date.getSeconds()).padStart(2, '0'))
+  return parts.join(':')
 }
 
 function makeRelativeDate(date: Date, days: number) {
@@ -154,11 +173,7 @@ function App() {
     setStatus('Defaults restored.')
   }
 
-  const realTime = new Intl.DateTimeFormat(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).format(now)
+  const realTime = formatLocalTime(now, settings.timeFormat, true)
 
   return (
     <main className="app-shell">
@@ -168,7 +183,7 @@ function App() {
 
       <section className="clock-card" aria-live="polite">
         <p className="eyebrow">SOLAR TIME</p>
-        <h1 className="solar-time">{solarMinutes === null ? '--:--:--' : formatClock(solarMinutes)}</h1>
+        <h1 className="solar-time">{solarMinutes === null ? '--:--:--' : formatClock(solarMinutes, settings.timeFormat)}</h1>
         {settings.showRealTime && <p className="real-time">{realTime}</p>}
         <p className="date">
           {new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(now)}
@@ -197,9 +212,9 @@ function App() {
         )}
 
         <div className="event-row">
-          <div><span>Sunrise</span><strong>{formatEvent(events.today.sunrise)}</strong></div>
-          <div><span>Solar noon</span><strong>{formatEvent(events.today.solarNoon)}</strong></div>
-          <div><span>Sunset</span><strong>{formatEvent(events.today.sunset)}</strong></div>
+          <div><span>Sunrise</span><strong>{formatEvent(events.today.sunrise, settings.timeFormat)}</strong></div>
+          <div><span>Solar noon</span><strong>{formatEvent(events.today.solarNoon, settings.timeFormat)}</strong></div>
+          <div><span>Sunset</span><strong>{formatEvent(events.today.sunset, settings.timeFormat)}</strong></div>
         </div>
         <p className="location">
           {settings.locationName}
@@ -239,6 +254,24 @@ function App() {
                 <label>Sunset<input type="time" value={draftSunset} onChange={(event) => setDraftSunset(event.target.value)} /></label>
               </div>
               <button type="button" className="secondary-button" onClick={saveTargets}>Save targets</button>
+            </div>
+
+            <div className="setting-section">
+              <h3>Clock format</h3>
+              <label className="select-label" htmlFor="time-format">Time display</label>
+              <select
+                id="time-format"
+                value={settings.timeFormat}
+                onChange={(event) =>
+                  setSettings((current) => ({
+                    ...current,
+                    timeFormat: event.target.value === '12h' ? '12h' : '24h',
+                  }))
+                }
+              >
+                <option value="12h">12-hour</option>
+                <option value="24h">24-hour</option>
+              </select>
             </div>
 
             <div className="setting-section toggles">

@@ -28,7 +28,7 @@
         android:fontFamily="sans"
         android:includeFontPadding="false"
         android:text="--:--"
-        android:textColor="#F7F4EB"
+        android:textColor="#FF4FD8"
         android:textSize="42sp"
         android:textStyle="normal" />
 

@@ -10,6 +10,8 @@ export type ClockTargets = {
   sunsetMinutes: number
 }
 
+export type TimeFormat = '12h' | '24h'
+
 export const DEFAULT_TARGETS: ClockTargets = {
   sunriseMinutes: 6 * 60,
   sunsetMinutes: 18 * 60 + 30,
@@ -231,11 +233,13 @@ export function realToSolar(
   return remap(minute, sourceStart, sourceEnd, targetStart, targetEnd)
 }
 
-export function formatClock(minutes: number) {
+export function formatClock(minutes: number, timeFormat: TimeFormat = '24h') {
   const normalized = ((minutes % 1440) + 1440) % 1440
   const roundedSeconds = Math.round(normalized * 60)
   const hours = Math.floor(roundedSeconds / 3600)
   const mins = Math.floor((roundedSeconds % 3600) / 60)
   const secs = roundedSeconds % 60
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  const displayHours =
+    timeFormat === '12h' ? (hours % 12 || 12) : hours
+  return `${String(displayHours).padStart(timeFormat === '24h' ? 2 : 1, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
 }
